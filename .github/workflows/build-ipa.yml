@@ -21,7 +21,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          PROJECT=$(find . -name "*.xcodeproj" -not -path "*/Pods/*" -print -quit)
+          PROJECT=$(find . -name "Terminus.xcodeproj" -not -path "*/Pods/*" -print -quit)
 
           if [ -z "$PROJECT" ]; then
             echo "No Xcode project found"
