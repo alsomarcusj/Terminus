@@ -1,4 +1,4 @@
-name: Build IPA
+name: Build Demo IPA
 
 on:
   workflow_dispatch:
@@ -16,28 +16,31 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Detect project and build
+      - name: Check Xcode version
+        run: xcodebuild -version
+
+      - name: Detect scheme and build Demo
         shell: bash
         run: |
           set -euo pipefail
 
-          PROJECT=$(find . -name "Terminus.xcodeproj" -not -path "*/Pods/*" -print -quit)
+          PROJECT="demo/Demo.xcodeproj"
 
-          if [ -z "$PROJECT" ]; then
-            echo "No Xcode project found"
+          if [ ! -d "$PROJECT" ]; then
+            echo "Demo.xcodeproj not found"
             exit 1
           fi
 
-          echo "Detected project: $PROJECT"
-
-          SCHEME=$(xcodebuild -list -json -project "$PROJECT" | jq -r '.project.schemes[0] // empty')
+          SCHEME=$(xcodebuild -list -json \
+            -project "$PROJECT" |
+            jq -r '.project.schemes[0] // empty')
 
           if [ -z "$SCHEME" ]; then
             echo "No scheme found"
             exit 1
           fi
 
-          echo "Detected scheme: $SCHEME"
+          echo "Building scheme: $SCHEME"
 
           xcodebuild \
             -project "$PROJECT" \
@@ -49,15 +52,16 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             build
 
-      - name: Create IPA
+      - name: Package Demo IPA
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/*.app Payload/
-          zip -r Application.ipa Payload
+          zip -qry Demo.ipa Payload
 
-      - name: Upload IPA
+      - name: Upload Demo IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Application-IPA
-          path: Application.ipa
+          name: Demo-IPA
+          path: Demo.ipa
           if-no-files-found: error
+          retention-days: 30
